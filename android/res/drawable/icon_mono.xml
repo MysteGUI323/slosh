@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Single-colour version for tinted icons. Made by tools/icon.mjs. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#ffffff" android:strokeWidth="4" android:strokeLineJoin="round" android:pathData="M49.2,28.58L70.17,33.81L61.19,69.84L60.35,72.11L59.02,74.13L57.27,75.81L55.2,77.06L52.9,77.81L50.49,78.03L48.09,77.71L45.82,76.87L43.8,75.54L42.12,73.8L40.87,71.72L40.12,69.42L39.89,67.01L40.21,64.61z" />
+    <path android:fillColor="#ffffff" android:pathData="M46.23,26.87Q46.69,25.05 48.51,25.51L72.22,31.42Q74.05,31.87 73.59,33.7L73.25,35.07Q72.8,36.89 70.97,36.43L47.26,30.52Q45.44,30.07 45.89,28.24z" />
+    <group>
+        <clip-path android:pathData="M51.93,33.14L65.62,36.55L57.54,68.93L56.99,70.41L56.13,71.73L54.99,72.82L53.63,73.64L52.13,74.13L50.56,74.27L49,74.07L47.52,73.51L46.2,72.65L45.1,71.51L44.29,70.16L43.8,68.66L43.65,67.08L43.86,65.52z" />
+        <path android:fillColor="#ffffff" android:pathData="M14,50L94,50L94,94L14,94z" />
+    </group>
+</vector>
