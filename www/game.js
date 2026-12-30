@@ -550,11 +550,16 @@
   }
   function pour(next) {
     state = next; learned = true; chosen = -1; hinted = null; $('undo').classList.remove('nudge');
+    notes = notes.filter((n) => !n.advice); // it counted pours from the last position
     const move = state.history.at(-1);
     startPour(move);
     if (Core.isWon(state.bottles)) { streak = state.helped ? 0 : streak + 1; }
     save();
     words(`Poured ${move[2]} ${PAINT[state.bottles[move[1]].at(-1)][3]} into bottle ${move[1] + 1}.`);
+    checkStuck();
+  }
+  // Also runs when the menu closes, in case the last pour finished behind it
+  function checkStuck() {
     if (Core.isStuck(state)) whenStill(() => { if (!document.querySelector('dialog[open]')) showStuck(); });
   }
   // Runs once the pours on screen have finished, unless the game has moved on by then
@@ -568,6 +573,9 @@
     $('stuck').showModal();
   }
 
+  // How long each popup stays up, in ms. Words are kept short so they don't slow the next pour, and SORTED! is gone
+  // before the results open. A dead end has advice to read, so it stays longer.
+  const LIFE = { word: 600, won: 1500, advice: 2400 };
   const HITS = ['PLOP!', 'SPLASH!', 'GLUG!', 'SPLOOSH!', 'KERPLUNK!'];
   const PRAISE = ['awesome', 'sick', 'whoa', 'nice', 'gnarly', 'epic', 'radical'];
   let lastSaid = '';
@@ -583,7 +591,7 @@
     buzz(45);
     if (Core.isWon(shown)) return win();
     // The splat is made of whatever was just sorted
-    notes = [{ word: HITS[count % HITS.length], fill: PAINT[color][0], x, y: y + L.h * 0.4, size: 36, at: now, life: 950 }];
+    notes = [{ word: HITS[count % HITS.length], fill: PAINT[color][0], x, y: y + L.h * 0.4, size: 36, at: now, life: LIFE.word }];
     Sound.play('sorted', { part: count / total });
     if (Math.random() < 0.4) praise(0.35);
   }
@@ -591,7 +599,7 @@
   function win() {
     const now = performance.now(), run = state;
     if (!state.helped) streakAt = now;
-    notes = [{ word: 'SORTED!', under: `LEVEL ${state.level}`, x: W / 2, y: H * 0.46, size: 58, fill: RED, at: now, life: 2300, call: !state.helped && streak > 1 ? `${streak} CLEAN IN A ROW` : state.helped ? null : 'CLEAN SORT' }];
+    notes = [{ word: 'SORTED!', under: `LEVEL ${state.level}`, x: W / 2, y: H * 0.46, size: 58, fill: RED, at: now, life: LIFE.won, call: !state.helped && streak > 1 ? `${streak} CLEAN IN A ROW` : state.helped ? null : 'CLEAN SORT' }];
     if (!calm) for (let i = 0; i < 90; i++) {
       const color = PAINT[1 + Math.floor(Math.random() * 11)][i % 3];
       chips.push({ at: now + Math.random() * 700, color, x: Math.random() * W, y: H * (0.2 + Math.random() * 0.5), vx: (Math.random() - 0.5) * 240, vy: -80 - Math.random() * 200, s: 5 + Math.random() * 7 });
@@ -631,7 +639,7 @@
     const move = state.history.at(-1), next = Core.isWon(state.bottles) ? null : Core.undo(state);
     if (!next) return;
     flush();
-    state = next; chosen = -1; hinted = null; $('undo').classList.remove('nudge');
+    state = next; notes = []; chosen = -1; hinted = null; $('undo').classList.remove('nudge');
     startPour([move[1], move[0], move[2]], true);
     save(); words('Undone.');
   }
@@ -639,7 +647,7 @@
     const next = Core.addBottle(state);
     if (!next) return;
     flush();
-    state = next; shown = state.bottles; chosen = -1; hinted = null; corks.push(0);
+    state = next; shown = state.bottles; notes = []; chosen = -1; hinted = null; corks.push(0); $('undo').classList.remove('nudge');
     Sound.play('bottle'); buzz(30);
     if (!calm) sloshes = shown.map(() => ({ at: performance.now(), power: 0.07 }));
     save(); layout(); words('Added an empty bottle.');
@@ -666,7 +674,7 @@
     let back = 0, at = state;
     do { at = Core.undo(at); back++; } while (at && !Core.solve(at.bottles, 8000).path);
     hinted = null;
-    notes = [{ word: 'DEAD END!', under: at ? `UNDO ${back} ${back === 1 ? 'POUR' : 'POURS'}` : 'START OVER', x: W / 2, y: H * 0.46, size: 46, fill: RED, at: performance.now(), life: 2400 }];
+    notes = [{ word: 'DEAD END!', under: at ? `UNDO ${back} ${back === 1 ? 'POUR' : 'POURS'}` : 'START OVER', x: W / 2, y: H * 0.46, size: 46, fill: RED, at: performance.now(), life: LIFE.advice, advice: true }];
     $('undo').classList.remove('nudge'); void $('undo').offsetWidth; $('undo').classList.add('nudge');
     Sound.play('lost');
     save(); words(at ? `Dead end. Undo ${back}.` : 'Dead end. Start the level over.');
@@ -682,6 +690,7 @@
   $('undo').onclick = stepBack; $('hint').onclick = hint; $('extra').onclick = addBottle;
   $('menuButton').onclick = () => { sure = false; labels(); Sound.play('tap'); $('menu').showModal(); };
   $('resume').onclick = () => { Sound.play('tap'); $('menu').close(); };
+  $('menu').addEventListener('close', checkStuck);
   $('sound').onclick = () => { Sound.on = settings.sound = !settings.sound; labels(); save(); Sound.play('sorted', { part: 0 }); };
   $('music').onclick = () => { settings.music = !settings.music; Sound.music(settings.music); labels(); save(); Sound.play('tap'); };
   $('voice').onclick = () => { Sound.voiceOn = settings.voice = !settings.voice; labels(); save(); Sound.play('tap'); Sound.say('awesome', 0.05); };
